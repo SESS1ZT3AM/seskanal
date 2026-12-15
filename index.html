@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NEON VOICE // Sesli Kanal</title>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <style>
+    :root {
+      --bg: #07070b;
+      --card: rgba(16, 17, 26, 0.85);
+      --neon-gold: #ffd000;
+      --neon-cyan: #00f3ff;
+      --neon-pink: #ff007f;
+      --neon-green: #00ff88;
+      --text: #f3f4f8;
+      --muted: #8a8fa3;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(circle at 15% 20%, rgba(255, 208, 0, 0.08), transparent 35%),
+        radial-gradient(circle at 85% 80%, rgba(0, 243, 255, 0.08), transparent 35%);
+    }
+
+    .neon-shell {
+      position: relative;
+      width: 100%;
+      max-width: 460px;
+      border-radius: 22px;
+      padding: 2px;
+      background: linear-gradient(120deg, var(--neon-gold), var(--neon-cyan), var(--neon-pink), var(--neon-gold));
+      background-size: 300% 300%;
+      animation: neonFlow 6s ease infinite;
+      box-shadow: 0 0 35px rgba(0, 243, 255, 0.15), 0 0 60px rgba(255, 208, 0, 0.08);
+    }
+
+    @keyframes neonFlow {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .container {
+      background: var(--card);
+      backdrop-filter: blur(18px);
+      border-radius: 20px;
+      padding: 26px 22px;
+      width: 100%;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--neon-gold);
+      border: 1px solid rgba(255, 208, 0, 0.4);
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+      background: rgba(255, 208, 0, 0.07);
+    }
+
+    h1 {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      background: linear-gradient(90deg, #fff, var(--neon-gold));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    .input-group {
+      margin-bottom: 18px;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 8px;
+      letter-spacing: 0.5px;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      background: rgba(8, 9, 14, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px;
+      padding: 14px 16px;
+      color: #fff;
+      font-size: 16px;
+      outline: none;
+      transition: 0.25s;
+    }
+
+    input[type="text"]:focus {
+      border-color: var(--neon-cyan);
+      box-shadow: 0 0 16px rgba(0, 243, 255, 0.25);
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 15px;
+      border: none;
+      border-radius: 14px;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      color: #07070b;
+      background: linear-gradient(90deg, var(--neon-gold), #ffea75);
+      box-shadow: 0 0 22px rgba(255, 208, 0, 0.35);
+      transition: transform 0.15s, box-shadow 0.2s;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .room-status {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(0, 255, 136, 0.08);
+      border: 1px solid rgba(0, 255, 136, 0.3);
+      padding: 10px 14px;
+      border-radius: 12px;
+      margin-bottom: 18px;
+      font-size: 13px;
+    }
+
+    .live-dot {
+      width: 9px;
+      height: 9px;
+      background: var(--neon-green);
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 8px;
+      box-shadow: 0 0 10px var(--neon-green);
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(1.25); }
+    }
+
+    .users-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 22px;
+      max-height: 320px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .user-card {
+      background: rgba(11, 12, 19, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      padding: 16px 12px;
+      text-align: center;
+      transition: 0.2s;
+      position: relative;
+    }
+
+    .user-card.speaking {
+      border-color: var(--neon-green);
+      box-shadow: 0 0 18px rgba(0, 255, 136, 0.32);
+    }
+
+    .avatar {
+      width: 50px;
+      height: 50px;
+      margin: 0 auto 10px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 19px;
+      color: #07070b;
+      background: linear-gradient(135deg, var(--neon-cyan), var(--neon-gold));
+      position: relative;
+    }
+
+    .user-card.speaking .avatar {
+      box-shadow: 0 0 0 3px rgba(0, 255, 136, 0.45);
+    }
+
+    .user-name {
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .user-tag {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn-control {
+      padding: 13px;
+      border-radius: 13px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: rgba(255, 255, 255, 0.06);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .btn-control.muted {
+      background: rgba(255, 0, 127, 0.18);
+      border-color: var(--neon-pink);
+      color: #ff7ab8;
+    }
+
+    .btn-leave {
+      background: rgba(255, 59, 59, 0.15);
+      border-color: rgba(255, 59, 59, 0.45);
+      color: #ff6b6b;
+    }
+
+    .error-box {
+      margin-top: 14px;
+      padding: 11px 13px;
+      border-radius: 12px;
+      background: rgba(255, 0, 85, 0.14);
+      border: 1px solid rgba(255, 0, 85, 0.4);
+      color: #ff85ad;
+      font-size: 12.5px;
+      line-height: 1.4;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="neon-shell">
+    <div class="container">
+      <div class="header">
+        <div class="badge">LIVE VOICE CHANNEL</div>
+        <h1>NEON SES ODASI</h1>
+        <p class="subtitle">Tek tıkla bağlan, gecikmesiz konuş</p>
+      </div>
+
+      <!-- GİRİŞ EKRANI -->
+      <div id="joinScreen">
+        <div class="input-group">
+          <label for="usernameInput">KULLANICI ADIN</label>
+          <input type="text" id="usernameInput" placeholder="Örn: Deniz" maxlength="18" autocomplete="off" />
+        </div>
+        <button id="joinBtn" class="btn-primary">SESE KATIL</button>
+        <div id="errorBox" class="error-box"></div>
+      </div>
+
+      <!-- ODA EKRANI -->
+      <div id="roomScreen" class="hidden">
+        <div class="room-status">
+          <span><span class="live-dot"></span>Ses Bağlantısı Aktif</span>
+          <span id="userCount" style="color: var(--neon-gold); font-weight: 700;">1 Kişi</span>
+        </div>
+
+        <div id="usersGrid" class="users-grid"></div>
+
+        <div class="controls">
+          <button id="muteBtn" class="btn-control">Mikrofon Açık</button>
+          <button id="leaveBtn" class="btn-control btn-leave">Ayrıl</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Uzak ses akışları için gizli kapsayıcı -->
+  <div id="audioContainer" style="display:none;"></div>
+
+  <script>
+    const FIREBASE_DB_URL = "https://seskanal-a4c08-default-rtdb.europe-west1.firebasedatabase.app";
+
+    const ICE_SERVERS = {
+      iceServers: [
+        { urls: "stun:stun.l.google.com:19302" },
+        { urls: "stun:stun1.l.google.com:19302" },
+        { urls: "stun:stun2.l.google.com:19302" },
+        { urls: "stun:global.stun.twilio.com:3478" }
+      ]
+    };
+
+    const joinScreen = document.getElementById("joinScreen");
+    const roomScreen = document.getElementById("roomScreen");
+    const usernameInput = document.getElementById("usernameInput");
+    const joinBtn = document.getElementById("joinBtn");
+    const errorBox = document.getElementById("errorBox");
+    const usersGrid = document.getElementById("usersGrid");
+    const userCount = document.getElementById("userCount");
+    const muteBtn = document.getElementById("muteBtn");
+    const leaveBtn = document.getElementById("leaveBtn");
+    const audioContainer = document.getElementById("audioContainer");
+
+    let localStream = null;
+    let peer = null;
+    let myPeerId = null;
+    let myUsername = "";
+    let isMuted = false;
+    let isSpeaking = false;
+    let activeCalls = {};
+    let roomUsers = {};
+    let syncInterval = null;
+    let audioContext = null;
+
+    function showError(msg) {
+      errorBox.textContent = msg;
+      errorBox.style.display = "block";
+    }
+
+    function clearError() {
+      errorBox.style.display = "none";
+    }
+
+    function setupVoiceActivityDetection(stream) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        audioContext = new AudioCtx();
+        if (audioContext.state === "suspended") audioContext.resume();
+
+        const source = audioContext.createMediaStreamSource(stream);
+        const analyser = audioContext.createAnalyser();
+        analyser.fftSize = 256;
+        source.connect(analyser);
+
+        const dataArray = new Uint8Array(analyser.frequencyBinCount);
+        setInterval(() => {
+          if (!myPeerId) return;
+          if (isMuted) {
+            if (isSpeaking) {
+              isSpeaking = false;
+              updateMyPresence();
+            }
+            return;
+          }
+          analyser.getByteFrequencyData(dataArray);
+          let sum = 0;
+          for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
+          const avg = sum / dataArray.length;
+          const speakingNow = avg > 18;
+          if (speakingNow !== isSpeaking) {
+            isSpeaking = speakingNow;
+            updateMyPresence();
+          }
+        }, 250);
+      } catch (e) {
+        console.warn("Ses analizi başlatılamadı:", e);
+      }
+    }
+
+    function attachRemoteAudio(remotePeerId, remoteStream) {
+      let audioEl = document.getElementById("audio-" + remotePeerId);
+      if (!audioEl) {
+        audioEl = document.createElement("audio");
+        audioEl.id = "audio-" + remotePeerId;
+        audioEl.autoplay = true;
+        audioEl.setAttribute("playsinline", "true");
+        audioContainer.appendChild(audioEl);
+      }
+      audioEl.srcObject = remoteStream;
+      audioEl.play().catch(() => {
+        document.body.addEventListener("touchstart", () => audioEl.play(), { once: true });
+      });
+    }
+
+    function removeRemoteAudio(remotePeerId) {
+      const audioEl = document.getElementById("audio-" + remotePeerId);
+      if (audioEl) audioEl.remove();
+      if (activeCalls[remotePeerId]) {
+        activeCalls[remotePeerId].close();
+        delete activeCalls[remotePeerId];
+      }
+    }
+
+    async function updateMyPresence() {
+      if (!myPeerId) return;
+      try {
+        await fetch(`${FIREBASE_DB_URL}/voice_room/${myPeerId}.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: myUsername,
+            muted: isMuted,
+            speaking: isSpeaking,
+            lastSeen: Date.now()
+          })
+        });
+      } catch (e) {
+        console.error("Presence hatası:", e);
+      }
+    }
+
+    async function syncRoom() {
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL}/voice_room.json`);
+        if (!res.ok) {
+          showError("Firebase izin hatası (HTTP " + res.status + "). Kurallarda voice_room okuma/yazma iznini aç.");
+          return;
+        }
+        const data = await res.json();
+        const now = Date.now();
+        roomUsers = {};
+
+        if (data) {
+          for (const [id, info] of Object.entries(data)) {
+            if (!info || now - info.lastSeen > 15000) {
+              fetch(`${FIREBASE_DB_URL}/voice_room/${id}.json`, { method: "DELETE" }).catch(() => {});
+              removeRemoteAudio(id);
+              continue;
+            }
+            roomUsers[id] = info;
+
+            if (id !== myPeerId && !activeCalls[id] && myPeerId < id) {
+              const call = peer.call(id, localStream);
+              if (call) {
+                activeCalls[id] = call;
+                call.on("stream", (remoteStream) => attachRemoteAudio(id, remoteStream));
+                call.on("close", () => removeRemoteAudio(id));
+                call.on("error", () => removeRemoteAudio(id));
+              }
+            }
+          }
+        }
+
+        for (const callId of Object.keys(activeCalls)) {
+          if (!roomUsers[callId]) removeRemoteAudio(callId);
+        }
+
+        renderUsers();
+      } catch (e) {
+        console.error("Oda senkronizasyon hatası:", e);
+      }
+    }
+
+    function renderUsers() {
+      const entries = Object.entries(roomUsers);
+      userCount.textContent = `${entries.length} Kişi`;
+      usersGrid.innerHTML = "";
+
+      entries.forEach(([id, user]) => {
+        const isMe = id === myPeerId;
+        const card = document.createElement("div");
+        card.className = `user-card ${user.speaking && !user.muted ? "speaking" : ""}`;
+
+        const initial = (user.name || "?").charAt(0).toUpperCase();
+        const statusText = user.muted
+          ? "🔇 Mikrofon Kapalı"
+          : user.speaking
+          ? "🎙️ Konuşuyor..."
+          : isMe
+          ? "Sen (Bağlı)"
+          : "🎧 Dinliyor";
+
+        card.innerHTML = `
+          <div class="avatar">${initial}</div>
+          <div class="user-name">${escapeHtml(user.name)} ${isMe ? "(Sen)" : ""}</div>
+          <div class="user-tag">${statusText}</div>
+        `;
+        usersGrid.appendChild(card);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    joinBtn.addEventListener("click", async () => {
+      clearError();
+      const name = usernameInput.value.trim();
+      if (!name) {
+        showError("Lütfen odaya girmeden önce bir kullanıcı adı yaz.");
+        return;
+      }
+
+      joinBtn.disabled = true;
+      joinBtn.textContent = "MİKROFON İZNİ İSTENİYOR...";
+
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true
+          },
+          video: false
+        });
+      } catch (err) {
+        joinBtn.disabled = false;
+        joinBtn.textContent = "SESE KATIL";
+        if (err.name === "NotAllowedError" || err.name === "PermissionDeniedError") {
+          showError("Mikrofon izni reddedildi. Tarayıcı adres çubuğundaki kilit/mikrofon simgesinden izin verip tekrar dene.");
+        } else if (err.name === "NotFoundError") {
+          showError("Cihazında kullanılabilir bir mikrofon bulunamadı.");
+        } else {
+          showError("Mikrofon başlatılamadı: " + err.message);
+        }
+        return;
+      }
+
+      myUsername = name;
+      joinBtn.textContent = "KANALA BAĞLANILIYOR...";
+
+      peer = new Peer(undefined, { config: ICE_SERVERS });
+
+      peer.on("open", async (id) => {
+        myPeerId = id;
+        setupVoiceActivityDetection(localStream);
+
+        joinScreen.classList.add("hidden");
+        roomScreen.classList.remove("hidden");
+
+        await updateMyPresence();
+        await syncRoom();
+
+        syncInterval = setInterval(async () => {
+          await updateMyPresence();
+          await syncRoom();
+        }, 3000);
+      });
+
+      peer.on("call", (call) => {
+        call.answer(localStream);
+        activeCalls[call.peer] = call;
+        call.on("stream", (remoteStream) => attachRemoteAudio(call.peer, remoteStream));
+        call.on("close", () => removeRemoteAudio(call.peer));
+        call.on("error", () => removeRemoteAudio(call.peer));
+      });
+
+      peer.on("error", (err) => {
+        console.error("PeerJS hatası:", err);
+      });
+    });
+
+    muteBtn.addEventListener("click", () => {
+      if (!localStream) return;
+      isMuted = !isMuted;
+      localStream.getAudioTracks().forEach((track) => (track.enabled = !isMuted));
+
+      if (isMuted) {
+        muteBtn.textContent = "Mikrofon Kapalı";
+        muteBtn.classList.add("muted");
+      } else {
+        muteBtn.textContent = "Mikrofon Açık";
+        muteBtn.classList.remove("muted");
+      }
+      updateMyPresence();
+      renderUsers();
+    });
+
+    async function leaveRoom() {
+      clearInterval(syncInterval);
+      if (myPeerId) {
+        await fetch(`${FIREBASE_DB_URL}/voice_room/${myPeerId}.json`, { method: "DELETE" }).catch(() => {});
+      }
+      Object.keys(activeCalls).forEach(removeRemoteAudio);
+      if (localStream) {
+        localStream.getTracks().forEach((t) => t.stop());
+      }
+      if (peer) peer.destroy();
+      location.reload();
+    }
+
+    leaveBtn.addEventListener("click", leaveRoom);
+    window.addEventListener("beforeunload", () => {
+      if (myPeerId) {
+        fetch(`${FIREBASE_DB_URL}/voice_room/${myPeerId}.json`, { method: "DELETE", keepalive: true }).catch(() => {});
+      }
+    });
+  </script>
+</body>
+</html>
